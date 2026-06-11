@@ -3,13 +3,15 @@ import { motion } from 'framer-motion'
 import { FiMapPin } from 'react-icons/fi'
 import { personalInfo, education } from '../data/portfolioData'
 import { fadeUp, stagger, revealUp } from '../hooks/animations'
+import GhostWord from './GhostWord'
 
 export default function About() {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.15 })
 
   return (
-    <section id="about" className="py-28 px-6">
-      <div className="max-w-6xl mx-auto">
+    <section id="about" className="relative py-28 px-6 overflow-hidden">
+      <GhostWord word="ABOUT" className="top-10 -left-10" drift={['10%', '-18%']} />
+      <div className="relative max-w-6xl mx-auto">
         <motion.div
           ref={ref}
           initial="hidden"

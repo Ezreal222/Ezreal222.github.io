@@ -3,13 +3,20 @@ import { motion } from 'framer-motion'
 import { FiGithub, FiLinkedin, FiArrowUpRight } from 'react-icons/fi'
 import { personalInfo } from '../data/portfolioData'
 import { fadeUp, stagger, revealUp } from '../hooks/animations'
+import GhostWord from './GhostWord'
 
 export default function Contact() {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.2 })
 
   return (
-    <section id="contact" className="py-28 px-6">
-      <div className="max-w-4xl mx-auto">
+    <section id="contact" className="relative py-28 px-6 overflow-hidden">
+      <GhostWord
+        word="HELLO ✦"
+        className="bottom-6 -right-10"
+        drift={['-6%', '12%']}
+        outlineClass="text-outline-teal"
+      />
+      <div className="relative max-w-4xl mx-auto">
         <motion.div
           ref={ref}
           initial="hidden"

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-scroll'
 import { FiMenu, FiX } from 'react-icons/fi'
 import { personalInfo } from '../data/portfolioData'
+import { scrollToId } from '../lib/scroll'
 
 const navLinks = [
   { label: 'about', to: 'about' },
@@ -17,9 +17,14 @@ export default function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
-    window.addEventListener('scroll', onScroll)
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  const go = (to: string) => {
+    setMenuOpen(false)
+    scrollToId(to)
+  }
 
   return (
     <header
@@ -30,30 +35,27 @@ export default function Navbar() {
       }`}
     >
       <nav className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-        {/* Logo — serif italic */}
-        <Link
-          to="hero"
-          smooth
-          duration={400}
-          className="font-serif italic text-2xl text-text-primary hover:text-teal transition-colors cursor-pointer select-none"
+        {/* Logo */}
+        <button
+          onClick={() => go('hero')}
+          className="font-serif italic text-2xl text-text-primary hover:text-teal transition-colors cursor-pointer select-none bg-transparent border-none"
+          data-cursor="hover"
         >
           yz<span className="text-accent">.</span>
-        </Link>
+        </button>
 
         {/* Desktop nav */}
         <ul className="hidden md:flex items-center gap-9">
           {navLinks.map(({ label, to }) => (
             <li key={to}>
-              <Link
-                to={to}
-                smooth
-                duration={400}
-                offset={-80}
-                className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-muted hover:text-teal transition-colors cursor-pointer relative group"
+              <button
+                onClick={() => go(to)}
+                className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-muted hover:text-teal transition-colors cursor-pointer relative group bg-transparent border-none"
+                data-cursor="hover"
               >
                 {label}
                 <span className="absolute -bottom-1 left-0 w-0 h-px bg-teal transition-all duration-300 group-hover:w-full" />
-              </Link>
+              </button>
             </li>
           ))}
         </ul>
@@ -64,6 +66,7 @@ export default function Navbar() {
           target="_blank"
           rel="noopener noreferrer"
           className="hidden md:inline-flex items-center gap-1.5 border border-teal/60 text-teal font-mono text-[11px] uppercase tracking-[0.2em] px-4 py-2 rounded-md hover:bg-teal/10 transition-all duration-300"
+          data-cursor="hover"
         >
           resume ↗
         </a>
@@ -82,17 +85,13 @@ export default function Navbar() {
       {menuOpen && (
         <div className="md:hidden bg-bg/95 backdrop-blur-xl border-t border-white/5 px-6 py-6 flex flex-col gap-5">
           {navLinks.map(({ label, to }) => (
-            <Link
+            <button
               key={to}
-              to={to}
-              smooth
-              duration={400}
-              offset={-80}
-              className="font-mono text-sm uppercase tracking-[0.2em] text-text-muted hover:text-teal transition-colors cursor-pointer"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => go(to)}
+              className="text-left font-mono text-sm uppercase tracking-[0.2em] text-text-muted hover:text-teal transition-colors cursor-pointer bg-transparent border-none"
             >
               {label}
-            </Link>
+            </button>
           ))}
           <a
             href={personalInfo.resumeUrl}
