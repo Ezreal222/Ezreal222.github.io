@@ -19,6 +19,7 @@ export default {
         sans: ['Inter', 'sans-serif'],
         serif: ['"Instrument Serif"', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        display: ['Syne', 'Inter', 'sans-serif'],
       },
       animation: {
         'pulse-glow': 'pulseGlow 2.5s ease-in-out infinite',

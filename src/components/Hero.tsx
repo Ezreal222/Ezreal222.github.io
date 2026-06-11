@@ -1,9 +1,60 @@
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { Typewriter } from 'react-simple-typewriter'
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { FiGithub, FiLinkedin, FiDownload, FiMail } from 'react-icons/fi'
-import { Link } from 'react-scroll'
-import { useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { personalInfo } from '../data/portfolioData'
+import { useMagneticHover } from '../hooks/animations'
+import { scrollToId } from '../lib/scroll'
+import SplitText from './SplitText'
+
+/** Cycles roles with a vertical clip wipe — replaces the old typewriter. */
+function RoleRotator({ roles }: { roles: string[] }) {
+  const [idx, setIdx] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setIdx(i => (i + 1) % roles.length), 2600)
+    return () => clearInterval(t)
+  }, [roles.length])
+
+  return (
+    <span className="inline-block overflow-hidden align-bottom">
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={idx}
+          initial={{ y: '110%', rotate: 3, opacity: 0 }}
+          animate={{ y: '0%', rotate: 0, opacity: 1 }}
+          exit={{ y: '-110%', rotate: -3, opacity: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-block will-change-transform"
+        >
+          {roles[idx]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
+function MagneticButton({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode
+  className: string
+  onClick?: () => void
+}) {
+  const magnetic = useMagneticHover(26)
+  return (
+    <motion.button
+      style={{ x: magnetic.x, y: magnetic.y }}
+      onMouseMove={magnetic.onMouseMove}
+      onMouseLeave={magnetic.onMouseLeave}
+      onClick={onClick}
+      className={`${className} will-change-transform`}
+      data-cursor="hover"
+    >
+      {children}
+    </motion.button>
+  )
+}
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -12,17 +63,20 @@ export default function Hero() {
     offset: ['start start', 'end start'],
   })
 
-  // Photo drifts slower than text as user scrolls — subtle parallax
-  const photoY = useTransform(scrollYProgress, [0, 1], [0, 80])
+  // Layers leave at different, non-uniform rates — depth through divergence
+  const photoY = useTransform(scrollYProgress, [0, 1], [0, 120])
+  const photoRotate = useTransform(scrollYProgress, [0, 1], [0, -4])
   const textY = useTransform(scrollYProgress, [0, 1], [0, 40])
+  const titleX = useTransform(scrollYProgress, [0, 1], [0, -60])
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0])
 
   return (
     <section
       ref={sectionRef}
       id="hero"
-      className="relative min-h-screen flex items-center justify-center px-6 pt-24 pb-16 overflow-hidden"
+      className="relative min-h-screen flex items-center justify-center px-6 pt-28 pb-16 overflow-hidden"
     >
-      {/* Hero-local atmosphere — stronger chromatic spotlight that doesn't repeat elsewhere */}
+      {/* Hero-local atmosphere */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -32,7 +86,7 @@ export default function Hero() {
         }}
       />
 
-      {/* Faint grid shimmer — editorial signal, only on hero */}
+      {/* Faint grid shimmer */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.04]"
@@ -40,143 +94,171 @@ export default function Hero() {
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)',
           backgroundSize: '80px 80px',
-          maskImage:
-            'radial-gradient(ellipse at center, black 30%, transparent 70%)',
+          maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 70%)',
           WebkitMaskImage:
             'radial-gradient(ellipse at center, black 30%, transparent 70%)',
         }}
       />
 
-      <div className="relative max-w-6xl w-full mx-auto grid md:grid-cols-[1.15fr_1fr] gap-16 items-center">
-        {/* Left: editorial text stack */}
-        <motion.div
-          style={{ y: textY }}
-          initial={{ opacity: 0, x: -40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.9, ease: 'easeOut' }}
-          className="flex flex-col gap-7"
-        >
-          {/* Eyebrow */}
-          <div className="flex items-center gap-3">
-            <span className="h-px w-8 bg-teal/50" />
-            <p className="mono-meta text-teal/80">
-              Currently · NYU Tandon · 2026
-            </p>
-          </div>
+      <motion.div
+        style={{ opacity: fade }}
+        className="relative max-w-6xl w-full mx-auto"
+      >
+        <div className="grid md:grid-cols-[1.25fr_1fr] gap-12 lg:gap-16 items-center">
+          {/* Left: oversized editorial stack */}
+          <motion.div style={{ y: textY }} className="flex flex-col gap-7">
+            {/* Eyebrow */}
+            <motion.div
+              initial={{ opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
+              className="flex items-center gap-3"
+            >
+              <span className="h-px w-8 bg-teal/50" />
+              <p className="mono-meta text-teal/80">
+                Currently · NYU Tandon · 2026
+              </p>
+            </motion.div>
 
-          {/* Name + role */}
-          <div className="flex flex-col gap-1">
-            <h1 className="font-sans text-5xl md:text-6xl lg:text-7xl font-semibold text-text-primary leading-[0.95] tracking-tight">
-              Yang Zheng<span className="text-accent">.</span>
-              <span
+            {/* Giant overlapping display name — solid line + outlined line */}
+            <motion.div style={{ x: titleX }} className="relative z-20">
+              <h1 className="font-display font-extrabold uppercase leading-[0.82] tracking-tight">
+                <SplitText
+                  text="YANG"
+                  immediate
+                  delay={0.25}
+                  className="block text-[clamp(4.2rem,12vw,9.5rem)] text-text-primary"
+                />
+                <SplitText
+                  text="ZHENG."
+                  immediate
+                  delay={0.45}
+                  className="block text-[clamp(4.2rem,12vw,9.5rem)] text-outline-accent -mt-[0.06em] md:whitespace-nowrap md:-mr-40"
+                />
+              </h1>
+
+              {/* Vertical Chinese name — editorial accent */}
+              <motion.span
                 lang="zh-Hans"
-                className="ml-3 md:ml-4 text-2xl md:text-3xl lg:text-4xl font-normal text-text-muted/70 tracking-normal"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, delay: 1.1, ease: 'easeOut' }}
+                className="hidden lg:block absolute -right-2 top-1 font-serif text-2xl text-text-muted/60 tracking-[0.4em]"
+                style={{ writingMode: 'vertical-rl' }}
               >
                 郑洋
+              </motion.span>
+            </motion.div>
+
+            {/* Rotating role */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 1.0 }}
+              className="flex items-baseline gap-2"
+            >
+              <span className="font-serif italic text-2xl md:text-3xl text-teal">/</span>
+              <span className="font-serif italic text-2xl md:text-3xl text-text-primary">
+                <RoleRotator roles={personalInfo.titles} />
               </span>
-            </h1>
-            <div className="flex items-baseline gap-2 mt-3">
               <span className="font-serif italic text-2xl md:text-3xl text-teal">/</span>
-              <div className="font-serif italic text-2xl md:text-3xl text-text-primary min-h-[2.5rem]">
-                <Typewriter
-                  words={personalInfo.titles}
-                  loop={0}
-                  cursor
-                  cursorStyle="_"
-                  cursorColor="#5eead4"
-                  typeSpeed={55}
-                  deleteSpeed={35}
-                  delaySpeed={2200}
-                />
-              </div>
-              <span className="font-serif italic text-2xl md:text-3xl text-teal">/</span>
-            </div>
-          </div>
+            </motion.div>
 
-          {/* Bio */}
-          <p className="text-text-muted leading-relaxed max-w-lg text-[15px]">
-            {personalInfo.bio}
-          </p>
+            {/* Bio */}
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 1.2, ease: 'easeOut' }}
+              className="text-text-muted leading-relaxed max-w-lg text-[15px]"
+            >
+              {personalInfo.bio}
+            </motion.p>
 
-          {/* CTA buttons */}
-          <div className="flex flex-wrap gap-3 mt-2">
-            <a href={personalInfo.resumeUrl} target="_blank" rel="noopener noreferrer">
-              <button className="btn-primary flex items-center gap-2">
-                <FiDownload size={16} />
-                Resume
-              </button>
-            </a>
-            <Link to="contact" smooth duration={400} offset={-80}>
-              <button className="btn-outline flex items-center gap-2">
+            {/* Magnetic CTAs */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 1.35, ease: 'easeOut' }}
+              className="flex flex-wrap gap-3 mt-1"
+            >
+              <a href={personalInfo.resumeUrl} target="_blank" rel="noopener noreferrer">
+                <MagneticButton className="btn-primary flex items-center gap-2">
+                  <FiDownload size={16} />
+                  Resume
+                </MagneticButton>
+              </a>
+              <MagneticButton
+                className="btn-outline flex items-center gap-2"
+                onClick={() => scrollToId('contact')}
+              >
                 <FiMail size={16} />
                 Get in touch
-              </button>
-            </Link>
-          </div>
+              </MagneticButton>
+            </motion.div>
 
-          {/* Social row */}
-          <div className="flex items-center gap-5 mt-2">
-            <a
-              href={personalInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-text-muted hover:text-teal transition-colors"
-              aria-label="GitHub"
+            {/* Social row */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 1.5 }}
+              className="flex items-center gap-5 mt-1"
             >
-              <FiGithub size={20} />
-            </a>
-            <a
-              href={personalInfo.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-text-muted hover:text-teal transition-colors"
-              aria-label="LinkedIn"
-            >
-              <FiLinkedin size={20} />
-            </a>
-            <span className="mono-meta text-text-muted/50">
-              {personalInfo.email}
-            </span>
-          </div>
-        </motion.div>
+              <a
+                href={personalInfo.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-text-muted hover:text-teal transition-colors"
+                aria-label="GitHub"
+              >
+                <FiGithub size={20} />
+              </a>
+              <a
+                href={personalInfo.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-text-muted hover:text-teal transition-colors"
+                aria-label="LinkedIn"
+              >
+                <FiLinkedin size={20} />
+              </a>
+              <span className="mono-meta text-text-muted/50">{personalInfo.email}</span>
+            </motion.div>
+          </motion.div>
 
-        {/* Right: asymmetric photo frame with teal glow */}
-        <motion.div
-          style={{ y: photoY }}
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.9, delay: 0.2, ease: 'easeOut' }}
-          className="flex flex-col items-center md:items-end gap-4"
-        >
-          <div className="relative">
-            {/* Offset accent frame (decorative) */}
-            <div
-              className="absolute inset-0 rounded-[2rem] border border-teal/30 translate-x-3 translate-y-3"
-              aria-hidden="true"
-            />
-            <div
-              className="absolute inset-0 rounded-[2rem] animate-teal-glow"
-              aria-hidden="true"
-            />
-            <img
-              src={personalInfo.profilePhoto}
-              alt="Yang Zheng"
-              className="relative z-10 w-64 h-72 md:w-72 md:h-80 lg:w-80 lg:h-[22rem] rounded-[2rem] object-cover border border-white/10"
-            />
-          </div>
-          <p className="mono-meta text-text-muted/70 pr-1">
-            — Yang Zheng · New York · 2026
-          </p>
-        </motion.div>
-      </div>
+          {/* Right: photo with divergent parallax + slow tilt */}
+          <motion.div
+            style={{ y: photoY, rotate: photoRotate }}
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 1.0, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 flex flex-col items-center md:items-end gap-4 will-change-transform"
+          >
+            <div className="relative group" data-cursor="hover">
+              <div
+                className="absolute inset-0 rounded-[2rem] border border-teal/30 translate-x-3 translate-y-3"
+                aria-hidden="true"
+              />
+              <div
+                className="absolute inset-0 rounded-[2rem] animate-teal-glow"
+                aria-hidden="true"
+              />
+              <img
+                src={personalInfo.profilePhoto}
+                alt="Yang Zheng"
+                className="relative z-10 w-64 h-72 md:w-72 md:h-80 lg:w-80 lg:h-[22rem] rounded-[2rem] object-cover border border-white/10 grayscale-[0.35] group-hover:grayscale-0 transition-[filter] duration-700"
+              />
+            </div>
+            <p className="mono-meta text-text-muted/70 pr-1">
+              — Yang Zheng · New York · 2026
+            </p>
+          </motion.div>
+        </div>
+      </motion.div>
 
-      {/* Minimal scroll indicator: vertical line + dot */}
-      <Link
-        to="about"
-        smooth
-        duration={400}
-        offset={-80}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer group"
+      {/* Scroll indicator */}
+      <button
+        onClick={() => scrollToId('about')}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer group bg-transparent border-none"
         aria-label="Scroll to about"
       >
         <div className="flex flex-col items-center gap-2">
@@ -191,7 +273,7 @@ export default function Hero() {
             />
           </div>
         </div>
-      </Link>
+      </button>
     </section>
   )
 }

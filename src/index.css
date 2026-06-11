@@ -9,8 +9,16 @@
     padding: 0;
   }
 
-  html {
-    scroll-behavior: smooth;
+  /* Lenis handles smooth scrolling — native smooth must stay off */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
   }
 
   body {
@@ -122,6 +130,33 @@
   .mono-meta {
     @apply font-mono text-[11px] uppercase tracking-[0.25em] text-text-muted;
   }
+
+  /* Avant-garde outlined display text */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(241, 245, 249, 0.5);
+  }
+
+  .text-outline-accent {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(168, 85, 247, 0.65);
+  }
+
+  .text-outline-teal {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(94, 234, 212, 0.55);
+  }
+
+  /* Giant ghost word behind sections */
+  .ghost-word {
+    @apply font-display font-extrabold uppercase whitespace-nowrap leading-none select-none;
+  }
+}
+
+/* Custom cursor active — hide native cursor everywhere */
+.has-custom-cursor,
+.has-custom-cursor * {
+  cursor: none !important;
 }
 
 /* Respect reduced motion */
